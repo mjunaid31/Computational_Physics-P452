@@ -45,10 +45,14 @@ def gaussian_quadrature(f,degree,a,b):
     return val
 
 
-def RK4(f,x,y,range,h):
+def RK4(f,x0,y0,xf,h):
     X = []
     Y = []
-    while x<=range:
+    x=x0
+    y=y0
+    X.append(x)
+    Y.append(y)
+    while x<=xf:
         k1=h*f(x,y)
         k2=h*f(x+(h/2),y+(k1/2))
         k3=h*f(x+(h/2),y+(k2/2))
