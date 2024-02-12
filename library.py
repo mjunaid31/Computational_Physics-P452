@@ -148,7 +148,7 @@ def crank_nicholson(diff_coeff, init_condition, init_position, final_position, n
     return x_val, t_val, np.array(solution)
 
 
-def solve_poisson_equation(rho_function, init_x, final_x, init_y, final_y, u_init_y, u_final_y, u_init_x, u_final_x, grid_points):
+def poisson_equation(rho_function, init_x, final_x, init_y, final_y, u_init_y, u_final_y, u_init_x, u_final_x, grid_points):
     '''
     Solve the Poisson equation with given boundary conditions and grid points.
 
