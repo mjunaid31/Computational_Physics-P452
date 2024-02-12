@@ -16,9 +16,6 @@ def fixed_point(f, x0, tol):
     return x1, step
 
 
-
-
-
 def midpoint(f,a,b,N):
  h=(b-a)/N
  val=0
