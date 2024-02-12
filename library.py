@@ -165,13 +165,13 @@ def solve_poisson_equation(rho_function, init_x, final_x, init_y, final_y, u_ini
         
     
     Returns:
-        - x_values: Grid points in the x direction
-        - y_values: Grid points in the y direction
+        - x_val: Grid points in the x direction
+        - y_val: Grid points in the y direction
         - solution: Solution to the Poisson equation
     '''
     # Define grid
-    x_values = np.linspace(init_x, final_x, grid_points + 2)
-    y_values = np.linspace(init_y, final_y, grid_points + 2)
+    x_val = np.linspace(init_x, final_x, grid_points + 2)
+    y_val = np.linspace(init_y, final_y, grid_points + 2)
     grid_spacing = (final_x - init_x) / (grid_points + 1)
     
     # Check if the grid is square
@@ -207,24 +207,24 @@ def solve_poisson_equation(rho_function, init_x, final_x, init_y, final_y, u_ini
     B = []
     for i in range(1, grid_points + 1):
         for j in range(1, grid_points + 1):
-            summation = rho_function(x_values[i], y_values[j]) * grid_spacing**2
+            summation = rho_function(x_val[i], y_val[j]) * grid_spacing**2
             if i == 0:
-                summation += u_init_x(y_values[j])
+                summation += u_init_x(y_val[j])
             if i == grid_points:
-                summation += u_final_x(y_values[j])
+                summation += u_final_x(y_val[j])
             if j == 0:
-                summation += u_init_y(x_values[i])
+                summation += u_init_y(x_val[i])
             if j == grid_points:
-                summation += u_final_y(x_values[i])
+                summation += u_final_y(x_val[i])
             B.append(summation)
     B = np.array(B)[:, None]
     
     # Solve for u
     u = np.linalg.solve(A, B)
     u = np.array(u).reshape((grid_points, grid_points))
-    u = np.append(u_init_y(y_values[1:-1, None]), u, axis=1)
-    u = np.append(u, u_final_y(y_values[1:-1, None]), axis=1)
-    u = np.append([u_init_x(x_values)], u, axis=0)
-    u = np.append(u, [u_final_x(x_values)], axis=0)
+    u = np.append(u_init_y(y_val[1:-1, None]), u, axis=1)
+    u = np.append(u, u_final_y(y_val[1:-1, None]), axis=1)
+    u = np.append([u_init_x(x_val)], u, axis=0)
+    u = np.append(u, [u_final_x(x_val)], axis=0)
     
-    return x_values, y_values, u
+    return x_val, y_val, u
