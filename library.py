@@ -43,3 +43,20 @@ def gaussian_quadrature(f,degree,a,b):
     val=(b-a)*0.5*sum
     #val is the final value after the integration
     return val
+
+
+def RK4(f,x,y,range,h):
+    X = []
+    Y = []
+    while x<=range:
+        k1=h*f(x,y)
+        k2=h*f(x+(h/2),y+(k1/2))
+        k3=h*f(x+(h/2),y+(k2/2))
+        k4=h*f(x+h,y+k3)
+        #Upsaring x and y for the next iteration
+        x = x + h
+        y = y + 1 / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        #storing each ouput in the arrays defined
+        X.append(x)
+        Y.append(y)
+    return X, Y
