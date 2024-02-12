@@ -64,3 +64,56 @@ def RK4(f,x0,y0,xf,h):
         X.append(x)
         Y.append(y)
     return X, Y
+
+
+
+def crank_nicolson(g: float,L: int,n: int, T: float,dt: float):
+    """
+    - g: g(x) function at t=0 that is g(x) = u(x,0)
+    - L: Max value of position
+    - n: number of spatial mesh points
+    - T: Limit of time
+    - dt: time step
+    - The initial values a(t) and b(t) are given to be  0 for the case in the question.
+    This code is specific for the case in the question.
+    """
+    dx = L / (n + 1)
+    alpha = dt / (dx**2)  
+    A = np.zeros((n, n))  
+    B = np.zeros((n, n))  
+    I = np.zeros((n, n))  
+
+    '''
+    The matrix A and B are created as per the Crank Nicolson method,
+    the matrix A is a tridiagonal matrix with 2+2*alpha on the diagonal and -alpha on the off-diagonals
+    The matrix B is a tridiagonal matrix with 2-2*alpha on the diagonal and alpha on the off-diagonals
+    '''
+    for i in range(n):
+        A[i,i] = 2+2*alpha
+        B[i,i] = 2-2*alpha
+        for j in range(n):
+            if j == i + 1 or j == i - 1:
+                A[i,j] = -1*alpha
+                B[i,j] = +1*alpha
+
+    x = [0]
+    for i in range(n - 1):
+        x.append(x[i] + dx)
+    '''
+    The function g(x) is used to create the 
+    initial values of the vector v0'''
+    v0 = []
+    for i in range(n):
+        v0.append(g(x[i]))
+    v0[-1] = v0[0]
+
+    v0 = np.array(v0)
+    v = v0.copy()
+    '''Arrays are initialized to store the solution at each time step'''
+    solution_at_each_time = [v0.copy()]
+    for _ in range(int(T / dt)):
+        C = np.matmul(np.linalg.inv(A), B)
+        v = np.matmul(C, v)
+        solution_at_each_time.append(v.copy())
+
+    return solution_at_each_time, x
