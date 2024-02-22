@@ -187,17 +187,36 @@ def bisection2(a,b,f,T):
 
 
 #Roots of non linear equation-Newton raphson
-def newtonraphson(x0,f,fd,T):
-    count=0
-    xn=x0
-    xn1=xn-(f(xn)/fd(xn))
-    while True: 
-        xn=xn1
-        xn1=xn-(f(xn)/fd(xn)) 
-        count+=1
-        if abs(xn1-xn)<T:
-            break          
-    return xn1,count+1  
+def newton_raphson(func: callable, deriv_func: callable, initial_guess: float, tolerance: float):
+    '''
+    Newton-Raphson Method for Finding a Single Variable Root
+    
+    Parameters:
+    - func: Function to find the root of
+    - deriv_func: Derivative of the function func
+    - initial_guess: Initial guess for the root
+    - tolerance: Tolerance level for convergence
+    
+    Returns:
+    - root: The root of the function
+    - iterations: Number of iterations required to reach the tolerance
+    - root_history: List containing the progression of root estimates during iterations
+    '''
+    iterations = 0
+    current_root = initial_guess
+    next_root = current_root - (func(current_root) / deriv_func(current_root))
+    root_history = [next_root]
+    
+    while True:
+        current_root = next_root
+        next_root = current_root - (func(current_root) / deriv_func(current_root)) 
+        iterations += 1
+        if abs(next_root - current_root) < tolerance:
+            break
+        root_history.append(next_root)
+          
+    return next_root, iterations, root_history
+
 
 
 
@@ -254,6 +273,86 @@ def regulafalsi2(a,b,f,T):
         count+=1
         inlist.append((c,count))
     return inlist
+
+
+
+def regula_falsi_new(a: float, b: float, func: callable, tolerance: float):
+    '''
+    Regula Falsi Method for Finding a Root of a Function
+    
+    Parameters:
+    - a: Initial lower bound of the bracketing interval
+    - b: Initial upper bound of the bracketing interval
+    - func: Function to find the root of
+    - tolerance: Tolerance level for convergence
+    
+    Returns:
+    - root: The root of the function
+    - iterations: Number of iterations required to reach the tolerance
+    '''
+    epsilon = tolerance
+    # Bracketing interval initialization
+    # a, b = bracket(a, b, func)
+    
+    # Initial approximation of the root using linear interpolation
+    for _ in range(1):
+        c = b - (((b - a) * func(b)) / (func(b) - func(a)))
+        c_old = c  
+        if func(a) * func(c) < 0:
+            b = c       
+        else:    
+            a = c 
+    
+    count = 1
+    while True:
+        c_old = c
+        c = b - (((b - a) * func(b)) / (func(b) - func(a)))
+        if func(a) * func(c) < 0:
+            b = c       
+        else:    
+            a = c 
+        # Check for convergence
+        if abs(c_old - c) < epsilon:
+            break 
+        count += 1
+    
+    return c, count
+
+
+
+def regula_falsi_new2(initial_lower_bound: float, initial_upper_bound: float, func: callable, tolerance: float):
+   
+    epsilon = tolerance
+    # Bracketing interval initialization
+    # initial_lower_bound, initial_upper_bound = bracket(initial_lower_bound, initial_upper_bound, func)
+    
+    # Initial approximation of the root using linear interpolation
+    intermediate_list = []
+    for _ in range(1):
+        c = initial_upper_bound - (((initial_upper_bound - initial_lower_bound) * func(initial_upper_bound)) / (func(initial_upper_bound) - func(initial_lower_bound)))
+        c_old = c  
+        if func(initial_lower_bound) * func(c) < 0:
+            initial_upper_bound = c       
+        else:    
+            initial_lower_bound = c 
+
+    count = 1
+    intermediate_list.append(c)
+    while True:
+        c_old = c
+        c = initial_upper_bound - (((initial_upper_bound - initial_lower_bound) * func(initial_upper_bound)) / (func(initial_upper_bound) - func(initial_lower_bound)))
+        if func(initial_lower_bound) * func(c) < 0:
+            initial_upper_bound = c       
+        else:    
+           initial_lower_bound = c 
+        if abs(c_old - c) < epsilon:
+            break 
+        count += 1
+        intermediate_list.append(c)
+    return intermediate_list
+
+
+
 
 def pde_explicit_solve(g: callable,a: callable, b: callable, x0: float, x_m: float, t0: float, t_m: float, N_x: int, N_t: int,req_time_step: int,iflist=True):
     '''
@@ -359,6 +458,181 @@ def Get_Gauss_jordan_inv(A):
                     I[i][j] = I[i][j] - (I[curr][j] * lead)
     return I
 
+
+
+def coupledRK4(fns,xin,yins,limit,h):
+    limit -= h/2 
+    n = len(yins) 
+    k1 = [0 for i in range(n)]
+    k2 = [0 for i in range(n)]
+    k3 = [0 for i in range(n)]
+    k4 = [0 for i in range(n)]
+    tys= [0 for i in range(n)] 
+    datY = []
+    for i in range(n):
+        datY.append([yins[i]])
+    datT = [xin]
+    while xin < limit:
+        for i in range(n):
+            k1[i] = h*fns[i](yins,xin)    
+        for i in range(n):
+            tys[i] = yins[i] + (k1[i] / 2)
+        for i in range(n):
+            k2[i] = h*fns[i](tys, (xin + (h/2)))
+        for i in range(n):
+            tys[i] = yins[i] + (k2[i] / 2)
+        for i in range(n):
+            k3[i] = h*fns[i](tys, (xin + (h/2)))   
+        for i in range(n):
+            tys[i] = yins[i] + k3[i]
+        for i in range(n):
+            k4[i] = h*fns[i](tys, (xin + h))
+        for i in range(n):
+            yins[i] += ((k1[i] + (2 * k2[i]) + (2 * k3[i]) + (k4[i])) / 6)
+        xin += h
+        for i in range(n):
+            datY[i].append(yins[i])
+        datT.append(xin)
+    return datT, datY
+
+def laguerreinterpol(xlist,ylist,x):
+    s=0
+    for i in range(0,len(xlist)):
+        p=1
+        for k in range(0,len(xlist)):
+            if i==k:
+                p=p
+            else:    
+               p=p*(((x-xlist[k])/(xlist[i]-xlist[k])))
+        p=p*ylist[i]       
+        s=s+p
+    return s
+
+
+
+def shootingRK4(fns,x0,y0,x1,y1,guess1,tol,h):    
+    X,Y = coupledRK4(fns,x0,[y0,guess1],x1,h)
+    ye1 = Y[0][-1]
+    if abs(ye1 - y1) < tol:
+        return X,Y
+    if ye1 < y1:
+        guess1side = -1
+    else :
+        guess1side = 1
+    guess2 = guess1 + 2   
+    X,Y =coupledRK4(fns,x0,[y0,guess2],x1,h)
+    ye2 = Y[0][-1]
+    if ye2 < y1:
+        guess2side = -1
+    else :
+        guess2side = 1
+    while guess1side * guess2side != -1:
+
+        if abs(y1-ye2) > abs(y1-ye1):
+            guess2 = guess1 - abs(guess2-guess1)
+        else:
+            guess2 += abs(guess2-guess1)
+        X,Y = coupledRK4(fns,x0,[y0,guess2],x1,h)
+        ye2 = Y[0][-1]
+        if ye2 < y1:
+            guess2side = -1
+        else :
+            guess2side = 1
+    i = 0
+    while True:
+        newguess = guess1 + (((guess2 - guess1)/(ye1 - ye2))*(y1 - ye2))
+        i += 1
+        X,Y = coupledRK4(fns,x0,[y0,newguess],x1,h)
+        yvalnew = Y[0][-1]
+        if abs(yvalnew - y1) <tol:
+            break
+        if yvalnew < y1:
+            guess1 = newguess
+            ye1 = yvalnew
+        else:
+            guess2 = newguess
+            ye2 = yvalnew
+    return X,Y
+
+def pdeexplicitmethod(f,nx,nt,lx,lt,N):
+    hx=lx/nx
+    ht=lt/nt
+    a = ht/(pow(hx,2))
+    V0,V1 = [0],[0]
+    for i in range(nx+1):
+        V1.append(0)
+    for i in range(nx+1):
+        V0.append(f(i*hx))
+    for j in range(N):
+        for i in range(nx+1):
+            if i==0:
+                V1[i]=(1-2*a)*V0[i] + (a*V0[i+1])
+            elif i==nx:
+                V1[i]=(a*V0[i-1]) + (1-2*a)*V0[i]
+            else:
+                V1[i]=(a*V0[i-1]) + (1-2*a)*V0[i] + (a*V0[i+1])
+        for i in range(nx+1):
+            V0[i] = V1[i]        
+    if N==0:
+        return V0
+    else:
+        return V1
+
+    
+def eigenvalue(A,x0,tol):
+    ev0=mat_mul(A,x0)
+    den=(dot_prod(mat_mul(A,x0),x0))[0][0]
+    ev1=mat_mul(A,ev0)
+    num=dot_prod(ev1,x0)[0][0]
+    l=num/den
+    den=num
+    ev0=ev1
+    ev1=mat_mul(A,ev0)
+    num=dot_prod(ev1,x0)[0][0]
+    l1=num/den
+    den=num
+    ev0=ev1    
+    i=2
+    while abs(l1-l)>tol: 
+        l=l1 
+        ev1=mat_mul(A,ev0)
+        num=dot_prod(ev1,x0)[0][0]
+        l1=num/den
+        den=num
+        i+=1
+        ev0=ev1
+    sum=0
+    for k in range(len(ev1)):
+        sum+=ev1[k][0]**2
+    for j in range(len(ev1)):
+        ev1[j][0]=ev1[j][0]/(sum**(0.5))
+    return l1,ev1,i
+
+def mat_mul(A,B):
+    result=[[0 for i in range(len(B[0]))] for i in range(len(A))]
+    for i in range(len(A)):
+        for j in range(len(B[0])):
+            for k in range(len(B)):
+                result[i][j] += A[i][k] * B[k][j]
+    return result            
+
+
+def dot_prod(A,B):
+    U=get_transpose(A)
+    P=mat_mul(U,B)
+    return P
+
+
+def get_transpose(matrix):
+    rows = len(matrix)
+    columns = len(matrix[0])
+    matrix_T = []
+    for j in range(columns):
+        row = []
+        for i in range(rows):
+           row.append(matrix[i][j])
+        matrix_T.append(row)
+    return matrix_T
 
 
     
