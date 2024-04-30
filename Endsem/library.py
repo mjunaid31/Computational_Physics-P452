@@ -1381,3 +1381,44 @@ def chi_square_Linear_reg(x, y, sigma):
     error_a=np.sqrt(Sxx/delta)
     error_b=np.sqrt(S/delta)
     return a,b,covariance_ab,error_a,error_b
+
+import numpy as np
+
+def var_Monte_carlo(energy_function, probability_function, initial_r, r_step, alpha_range, num_steps):
+    '''
+    Perform variational Monte Carlo optimization to find the optimal alpha parameter.
+
+    Parameters:
+    - energy_function: A function f(r, alpha) that calculates the energy given a position r and alpha.
+    - probability_function: A function prob(r, alpha) that computes the probability of a configuration given alpha.
+    - initial_r: Initial position.
+    - r_step: Step size for the position update.
+    - alpha_range: A tuple (alpha_min, alpha_max) specifying the range of alpha values to explore.
+    - num_steps: Number of Monte Carlo steps.
+
+    Returns:
+    - optimal_alpha: The optimal alpha parameter.
+    - energy_profile: Tuple containing alpha values and corresponding energy averages.
+    '''
+    initial_position = initial_r
+    alpha_list = np.linspace(alpha_range[0], alpha_range[1], 30)
+    energy_profile = []
+
+    for alpha in alpha_list:
+        current_alpha = alpha
+        r_values = [initial_position]
+
+        for _ in range(num_steps):
+            new_position = initial_r + r_step * np.random.uniform(-1, 1)
+
+            current_probability = np.min([1, probability_function(new_position, current_alpha) / probability_function(initial_r, current_alpha)])
+            if np.random.uniform(0, 1) <= current_probability:
+                initial_r = new_position
+            r_values.append(initial_r)
+
+        avg_energy = np.mean([energy_function(r, current_alpha) for r in r_values])
+        energy_profile.append(avg_energy)
+
+    min_energy_index = np.argmin(energy_profile)
+    optimal_alpha = alpha_list[min_energy_index]
+    return optimal_alpha, (alpha_list, energy_profile)
